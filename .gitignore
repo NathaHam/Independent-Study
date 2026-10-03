@@ -1,0 +1,29 @@
+### Environnement virtuel Python ###
+.venv/
+venv/
+env/
+
+### Cache et fichiers compilés Python ###
+__pycache__/
+*.py[cod]
+
+### Secrets et configuration locale ###
+.env
+.env.*
+
+### Bases de données locales ###
+*.db
+*.sqlite3
+
+### Tests et couverture ###
+.pytest_cache/
+.coverage
+htmlcov/
+
+### Éditeurs ###
+.vscode/
+.idea/
+
+### Systèmes ###
+.DS_Store
+Thumbs.db
