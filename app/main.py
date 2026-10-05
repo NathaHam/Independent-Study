@@ -7,6 +7,9 @@ app = FastAPI(title = "Connected Pinball")
 
 scores_db : list[dict] = []
 
+def get_score(s):
+    return s["player_score"]
+
 
 class ScoreIn(BaseModel):
     machine_id : str
@@ -25,8 +28,19 @@ def create_score(data: ScoreIn):
         "id": len(scores_db) + 1,
         "machine_id": data.machine_id,
         "player_slot": data.player_slot,
-        "score": data.player_score,
+        "player_score": data.player_score,
         "created_at": datetime.now().isoformat(),
     }
     scores_db.append(new_score)
     return new_score
+
+@app.get("/machines/{machine_id}/leaderboard")
+def get_leaderboard(machine_id: str, limit: int = 10):
+    machine_scores = []
+    for s in scores_db:
+        if s["machine_id"] == machine_id:
+            machine_scores.append(s)
+
+    machine_scores.sort(key=get_score, reverse=True)
+
+    return machine_scores[:limit]
