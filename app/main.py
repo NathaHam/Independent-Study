@@ -15,6 +15,7 @@ class ScoreIn(BaseModel):
     machine_id : str
     player_slot : int = Field(ge=1, le=4)
     player_score : int = Field(ge = 0)
+    player_name: str | None = Field(default=None, max_length = 10)
 
 
 @app.get("/health")
@@ -29,6 +30,7 @@ def create_score(data: ScoreIn):
         "machine_id": data.machine_id,
         "player_slot": data.player_slot,
         "player_score": data.player_score,
+        "player_name": data.player_name,
         "created_at": datetime.now().isoformat(),
     }
     scores_db.append(new_score)
