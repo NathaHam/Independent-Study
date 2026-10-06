@@ -3,9 +3,11 @@ from datetime import datetime
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from app import storage
+
 app = FastAPI(title = "Connected Pinball")
 
-scores_db : list[dict] = []
+scores_db = storage.loadScores()
 
 def get_score(s):
     return s["player_score"]
@@ -34,6 +36,7 @@ def create_score(data: ScoreIn):
         "created_at": datetime.now().isoformat(),
     }
     scores_db.append(new_score)
+    storage.saveScores(scores_db)
     return new_score
 
 @app.get("/machines/{machine_id}/leaderboard")
