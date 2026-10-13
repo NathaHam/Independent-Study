@@ -1,4 +1,3 @@
-import json
 import sqlite3
 
 DB_PATH = "pinball.db"
@@ -27,27 +26,18 @@ def add_score(score: dict) -> int :
         )
         return cursor.lastrowid
 
-def saveScores(scores_db):
+def get_leaderboard(machine_id: str, limit: int = 15) -> list[dict]:
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT * FROM scores WHERE machine_id = ? ORDER BY player_score DESC LIMIT ?
+            """,
+            (machine_id, limit)
+    
+        )
 
-    i = 0
-    with open("backup.txt", "w", encoding="utf-8") as f:
-        
-        while i < len(scores_db):
-            f.write(json.dumps(scores_db[i]))
-            f.write("\n")
-            i+=1
+        scores_db : list[dict] = []
+        for row in cursor.fetchall():
+            scores_db.append(dict(row))
 
-def loadScores() -> list[dict]:
-
-    scores_db : list[dict] = []
-
-    try:
-        with open("backup.txt", "r", encoding="utf-8") as f:
-            for lines in f:
-                line = lines.strip()
-                if(line != ""):
-                    scores_db.append(json.loads(line))
-        return scores_db
-
-    except FileNotFoundError:
         return scores_db
