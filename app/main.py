@@ -7,6 +7,7 @@ from app import storage
 
 app = FastAPI(title = "Connected Pinball")
 
+storage.init_db()
 scores_db = storage.loadScores()
 
 def get_score(s):
@@ -25,19 +26,34 @@ def health():
     return {"status": "ok"}
 
 
+# @app.post("/scores", status_code = 201)
+# def create_score(data: ScoreIn):
+#     new_score = {
+#         "id": len(scores_db) + 1,
+#         "machine_id": data.machine_id,
+#         "player_slot": data.player_slot,
+#         "player_score": data.player_score,
+#         "player_name": data.player_name,
+#         "created_at": datetime.now().isoformat(),
+#     }
+#     scores_db.append(new_score)
+#     storage.saveScores(scores_db)
+#     return new_score
+
 @app.post("/scores", status_code = 201)
 def create_score(data: ScoreIn):
     new_score = {
-        "id": len(scores_db) + 1,
         "machine_id": data.machine_id,
         "player_slot": data.player_slot,
         "player_score": data.player_score,
         "player_name": data.player_name,
         "created_at": datetime.now().isoformat(),
     }
+    new_score["id"] = storage.add_score(new_score)
     scores_db.append(new_score)
     storage.saveScores(scores_db)
     return new_score
+
 
 @app.get("/machines/{machine_id}/leaderboard")
 def get_leaderboard(machine_id: str, limit: int = 10):
