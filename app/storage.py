@@ -2,35 +2,66 @@ import sqlite3
 
 DB_PATH = "pinball.db"
 
+def get_connection() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
 def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
+
+    with get_connection() as conn:
+        
         conn.execute("""
-            CREATE TABLE IF NOT EXISTS scores (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                machine_id   TEXT    NOT NULL,
-                player_slot  INTEGER NOT NULL,
-                player_score INTEGER NOT NULL,
-                player_name  TEXT,
-                created_at   TEXT    NOT NULL
+            CREATE TABLE IF NOT EXISTS machine (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                serial_number   TEXT    UNIQUE NOT NULL,
+                model           TEXT    NOT NULL,
+                created_at      TEXT    NOT NULL
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS player (
+                id               INTEGER PRIMARY KEY AUTOINCREMENT,
+                first_name       TEXT,
+                last_name        TEXT,
+                nickname         TEXT    NOT NULL,
+                date_of_birth    TEXT,
+                created_at       TEXT    NOT NULL
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS score (
+                id                              INTEGER PRIMARY KEY AUTOINCREMENT,
+                machine_id                      INTEGER                         NOT NULL,
+                player_id                       INTEGER,
+                player_slot                     INTEGER                         NOT NULL,
+                player_score                    INTEGER                         NOT NULL,
+                player_nickname                 TEXT,
+                created_at                      TEXT                            NOT NULL,
+                FOREIGN KEY (machine_id)        REFERENCES machine(id),
+                FOREIGN KEY (player_id)         REFERENCES player(id)
+            )
+        """)
+        
+
 def add_score(score: dict) -> int :
-    with sqlite3.connect(DB_PATH) as conn:
+    with get_connection() as conn:
         cursor = conn.execute("""
             
-            INSERT INTO scores (machine_id, player_slot, player_score, player_name, created_at)
-            VALUES (?, ?, ?, ?, ?)""",
-            (score["machine_id"], score["player_slot"], score["player_score"], score["player_name"], score["created_at"])
+            INSERT INTO score (machine_id, player_id, player_slot, player_score, player_nickname, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (score["machine_id"], score["player_id"], score["player_slot"], score["player_score"], score["player_nickname"], score["created_at"])
 
         )
         return cursor.lastrowid
 
-def get_leaderboard(machine_id: str, limit: int = 15) -> list[dict]:
-    with sqlite3.connect(DB_PATH) as conn:
+def get_leaderboard(machine_id: int, limit: int = 15) -> list[dict]:
+    with get_connection() as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.execute("""
-            SELECT * FROM scores WHERE machine_id = ? ORDER BY player_score DESC LIMIT ?
+            SELECT * FROM score WHERE machine_id = ? ORDER BY player_score DESC LIMIT ?
             """,
             (machine_id, limit)
     
@@ -41,3 +72,31 @@ def get_leaderboard(machine_id: str, limit: int = 15) -> list[dict]:
             scores_db.append(dict(row))
 
         return scores_db
+
+def add_machine(machine: dict) -> int:
+
+    with get_connection() as conn:
+        cursor = conn.execute("""
+            INSERT INTO machine (serial_number, model, created_at)
+            VALUES(?, ?, ?)""",
+            (machine["serial_number"], machine["model"], machine["created_at"])
+        )
+
+    return cursor.lastrowid
+
+def search_machine(serial_number : str) -> int | None :
+
+    with get_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT id FROM machine WHERE serial_number = ?
+            """,
+            (serial_number,)
+    
+        )
+        row = cursor.fetchone()
+
+        if row is None:
+            return None
+        
+        return row["id"]

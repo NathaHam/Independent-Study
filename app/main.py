@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel, Field
 
 from app import storage
@@ -11,10 +11,15 @@ storage.init_db()
 
 
 class ScoreIn(BaseModel):
-    machine_id : str
+    machine_id : int
+    player_id : int | None = None
     player_slot : int = Field(ge=1, le=4)
     player_score : int = Field(ge = 0)
-    player_name: str | None = Field(default=None, max_length = 10)
+    player_nickname: str | None = Field(default=None, max_length = 10)
+
+class MachineIn(BaseModel):
+    serial_number : str = Field(max_length = 15)
+    model : str = Field(max_length = 50)
 
 
 @app.get("/health")
@@ -25,9 +30,10 @@ def health():
 def create_score(data: ScoreIn):
     new_score = {
         "machine_id": data.machine_id,
+        "player_id": data.player_id,
         "player_slot": data.player_slot,
         "player_score": data.player_score,
-        "player_name": data.player_name,
+        "player_nickname": data.player_nickname,
         "created_at": datetime.now().isoformat(),
     }
     new_score["id"] = storage.add_score(new_score)
@@ -35,6 +41,31 @@ def create_score(data: ScoreIn):
 
 
 @app.get("/machines/{machine_id}/leaderboard")
-def get_leaderboard(machine_id: str, limit: int = Query(default = 15, ge = 1, le = 20)):
+def get_leaderboard(machine_id: int, limit: int = Query(default = 15, ge = 1, le = 20)):
 
     return storage.get_leaderboard(machine_id, limit)
+
+@app.post("/machines")
+def create_machine(data: MachineIn, response: Response):
+
+    new_machine = {
+        "serial_number": data.serial_number,
+        "model": data.model,
+        "created_at": datetime.now().isoformat()
+    }
+
+    machine_id = storage.search_machine(new_machine["serial_number"])
+
+    if machine_id is None:
+        new_machine["id"] = storage.add_machine(new_machine)
+        response.status_code = 201
+    else:
+        new_machine["id"] = machine_id
+        response.status_code = 200
+    
+    return new_machine
+
+# @app.get("/machines")
+# def search_machine(serial_number : str) -> int | None :
+
+#     return storage.search_machine(serial_number)
