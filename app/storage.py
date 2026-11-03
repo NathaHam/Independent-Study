@@ -27,21 +27,59 @@ def init_db():
                 last_name        TEXT,
                 nickname         TEXT    NOT NULL,
                 date_of_birth    TEXT,
-                created_at       TEXT    NOT NULL
+                created_at       TEXT    NOT NULL,
+                token            TEXT    UNIQUE NOT NULL
             )
         """)
+
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS game (
+
+                id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                machine_id              INTEGER NOT NULL,
+                status                  TEXT    NOT NULL    DEFAULT 'waiting',
+                created_at              TEXT    NOT NULL,
+                started_at              TEXT,
+                ended_at                TEXT,
+                last_seen_at            TEXT,
+
+                FOREIGN KEY (machine_id)    REFERENCES machine(id)
+                    
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pairing (
+        
+                id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                code                    TEXT UNIQUE NOT NULL,
+                game_id                 INTEGER    NOT NULL,
+                slot                    INTEGER    NOT NULL,
+                player_id               INTEGER,
+                created_at              TEXT    NOT NULL,
+                used_at                 TEXT,
+
+                FOREIGN KEY (game_id)    REFERENCES game(id),
+                FOREIGN KEY (player_id)  REFERENCES player(id)
+                            
+            )
+        """)
+
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS score (
                 id                              INTEGER PRIMARY KEY AUTOINCREMENT,
                 machine_id                      INTEGER                         NOT NULL,
                 player_id                       INTEGER,
+                game_id                         INTEGER,
                 player_slot                     INTEGER                         NOT NULL,
                 player_score                    INTEGER                         NOT NULL,
                 player_nickname                 TEXT,
                 created_at                      TEXT                            NOT NULL,
                 FOREIGN KEY (machine_id)        REFERENCES machine(id),
-                FOREIGN KEY (player_id)         REFERENCES player(id)
+                FOREIGN KEY (player_id)         REFERENCES player(id),
+                FOREIGN KEY (game_id)           REFERENCES game(id)
             )
         """)
         
@@ -100,3 +138,15 @@ def search_machine(serial_number : str) -> int | None :
             return None
         
         return row["id"]
+
+
+def add_game(machine_id: int, created_at: str) -> int:
+
+    with get_connection() as conn:
+        cursor = conn.execute("""
+            INSERT INTO game (machine_id, created_at)
+            VALUES (?, ?) """,
+            (machine_id, created_at)
+        )
+
+    return cursor.lastrowid

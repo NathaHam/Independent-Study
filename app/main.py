@@ -65,7 +65,20 @@ def create_machine(data: MachineIn, response: Response):
     
     return new_machine
 
-# @app.get("/machines")
-# def search_machine(serial_number : str) -> int | None :
+@app.get("/machines/{machine_id}/pairing-test")
+def get_pairing_test(machine_id : int) -> dict:
+    return {"pair_url": f"http://test/pair/machine-{machine_id}/"}
 
-#     return storage.search_machine(serial_number)
+
+@app.post("/machines/{machine_id}/games", status_code = 201)
+def create_game(machine_id: int) -> dict:
+
+    new_game={
+        "machine_id": machine_id,
+        "status": "waiting",
+        "created_at": datetime.now().isoformat()
+    }
+
+    new_game["id"] = storage.add_game(machine_id, new_game["created_at"])
+
+    return new_game
