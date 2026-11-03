@@ -2,7 +2,7 @@ from datetime import datetime
 import secrets
 
 
-from fastapi import FastAPI, Query, Response
+from fastapi import FastAPI, Query, Response, HTTPException
 from pydantic import BaseModel, Field
 
 from app import storage
@@ -90,3 +90,12 @@ def create_game(machine_id: int) -> dict:
     storage.add_pairing(new_game["id"], 1, code, datetime.now().isoformat())
 
     return new_game
+
+@app.post("/pair/{code}")
+def find_pairing(code: str) -> dict:
+    pairing = storage.find_pairing(code)
+
+    if pairing is None:
+        raise HTTPException(status_code = 404, detail = "Unknown token")
+
+    return pairing

@@ -161,3 +161,22 @@ def add_pairing(game_id: int, slot: int, code: str, created_at: str) -> int:
         )
 
     return cursor.lastrowid
+
+def find_pairing(code: str) -> dict | None:
+
+
+    with get_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            
+
+            SELECT * FROM pairing WHERE code = ? """,
+            (code, )
+        )
+
+    row = cursor.fetchone()
+
+    if row is None:
+        return None
+    
+    return dict(row)
