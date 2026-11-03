@@ -24,6 +24,9 @@ class MachineIn(BaseModel):
     serial_number : str = Field(max_length = 15)
     model : str = Field(max_length = 50)
 
+class PhoneClaimIn(BaseModel):
+    nickname: str = Field(max_length = 10)
+
 
 @app.get("/health")
 def health():
@@ -92,10 +95,42 @@ def create_game(machine_id: int) -> dict:
     return new_game
 
 @app.post("/pair/{code}")
-def find_pairing(code: str) -> dict:
+def claim_pairing(code: str, data: PhoneClaimIn) -> dict:
     pairing = storage.find_pairing(code)
 
     if pairing is None:
         raise HTTPException(status_code = 404, detail = "Unknown token")
 
-    return pairing
+    if pairing["player_id"] is not None:
+        raise HTTPException(status_code = 409, detail = "Token already assigned to a player")
+
+    game = storage.get_game(pairing["game_id"])
+
+    if game is None:
+        raise HTTPException(status_code=404, detail = "Game doesn't exist")
+
+    if game["status"] != "waiting":
+        raise HTTPException(status_code = 410, detail = "Game already started")
+
+    token = secrets.token_urlsafe(32)
+    player_id = storage.add_player(data.nickname, token, datetime.now().isoformat())
+
+    new_claim = {
+        "player_id": player_id,
+        "nickname": data.nickname,
+        "slot": pairing["slot"],
+        "token": token
+
+    }
+
+    storage.use_pairing(new_claim["player_id"], datetime.now().isoformat(), pairing["id"])
+
+    if pairing["slot"] < 4:
+
+        next_slot = pairing["slot"] + 1
+        next_code = secrets.token_urlsafe(16)
+
+        storage.add_pairing(game["id"], next_slot, next_code, datetime.now().isoformat())
+
+
+    return new_claim

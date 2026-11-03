@@ -168,8 +168,6 @@ def find_pairing(code: str) -> dict | None:
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.execute("""
-            
-
             SELECT * FROM pairing WHERE code = ? """,
             (code, )
         )
@@ -180,3 +178,37 @@ def find_pairing(code: str) -> dict | None:
         return None
     
     return dict(row)
+
+def get_game(game_id: int) -> dict | None:
+
+    with get_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT * FROM game WHERE id = ? """,
+            (game_id, )
+        )
+
+    row = cursor.fetchone()
+
+    if row is None:
+        return None
+
+    return dict(row)
+
+def add_player(nickname: str, token: str, created_at: str) -> int:
+
+    with get_connection() as conn:
+        cursor = conn.execute("""
+            INSERT INTO player (nickname, token, created_at)
+            VALUES (?, ?, ?) """,
+            (nickname, token, created_at)
+        )
+
+    return cursor.lastrowid
+
+def use_pairing(player_id: int, used_at: str, pairing_id: int):
+    with get_connection() as conn:
+        conn.execute("""
+            UPDATE pairing SET player_id = ?, used_at = ? WHERE id = ? """,
+            (player_id, used_at, pairing_id)
+        )
