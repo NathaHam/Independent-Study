@@ -1,4 +1,6 @@
 from datetime import datetime
+import secrets
+
 
 from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel, Field
@@ -6,6 +8,7 @@ from pydantic import BaseModel, Field
 from app import storage
 
 app = FastAPI(title = "Connected Pinball")
+PUBLIC_URL = "http://127.0.0.1:8000" 
 
 storage.init_db()
 
@@ -73,12 +76,17 @@ def get_pairing_test(machine_id : int) -> dict:
 @app.post("/machines/{machine_id}/games", status_code = 201)
 def create_game(machine_id: int) -> dict:
 
+    code = secrets.token_urlsafe(16)
+
     new_game={
         "machine_id": machine_id,
         "status": "waiting",
-        "created_at": datetime.now().isoformat()
+        "created_at": datetime.now().isoformat(),
+        "pair_url": f"{PUBLIC_URL}/pair/{code}"
     }
 
     new_game["id"] = storage.add_game(machine_id, new_game["created_at"])
+
+    storage.add_pairing(new_game["id"], 1, code, datetime.now().isoformat())
 
     return new_game

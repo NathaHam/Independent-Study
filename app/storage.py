@@ -150,3 +150,14 @@ def add_game(machine_id: int, created_at: str) -> int:
         )
 
     return cursor.lastrowid
+
+def add_pairing(game_id: int, slot: int, code: str, created_at: str) -> int:
+
+    with get_connection() as conn:
+        cursor = conn.execute("""
+            INSERT INTO pairing (code, game_id, slot, created_at)
+            VALUES (?, ?, ?, ?) """,
+            (code, game_id, slot, created_at)
+        )
+
+    return cursor.lastrowid
