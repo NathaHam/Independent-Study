@@ -134,3 +134,31 @@ def claim_pairing(code: str, data: PhoneClaimIn) -> dict:
 
 
     return new_claim
+
+
+@app.get("/games/{game_id}")
+def current_lobby(game_id: int) -> dict:
+
+    game = storage.get_game(game_id)
+
+    if game is None:
+        raise HTTPException(status_code = 404, detail = "Game not found")
+
+    if storage.get_free_code(game_id) is not None:
+        new_lobby = {
+                "id": game_id,
+                "status": game["status"],
+                "players": storage.list_of_player(game_id),
+                "pair_url": f"{PUBLIC_URL}/pair/{storage.get_free_code(game_id)}"
+                
+            }
+    else:
+        new_lobby = {
+            "id": game_id,
+            "status": game["status"],
+            "players": storage.list_of_player(game_id),
+            "pair_url": None
+        
+        }
+
+    return new_lobby

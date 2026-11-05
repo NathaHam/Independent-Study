@@ -164,7 +164,6 @@ def add_pairing(game_id: int, slot: int, code: str, created_at: str) -> int:
 
 def find_pairing(code: str) -> dict | None:
 
-
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.execute("""
@@ -212,3 +211,32 @@ def use_pairing(player_id: int, used_at: str, pairing_id: int):
             UPDATE pairing SET player_id = ?, used_at = ? WHERE id = ? """,
             (player_id, used_at, pairing_id)
         )
+
+def list_of_player(game_id: int) -> list[dict] :
+    with get_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT pairing.slot, player.nickname FROM pairing JOIN player 
+            ON pairing.player_id = player.id WHERE pairing.game_id = ? ORDER BY pairing.slot """,
+            (game_id, )
+        )
+
+    player_db : list[dict] = []
+    for row in cursor.fetchall():
+        player_db.append(dict(row))
+    
+    return player_db
+
+def get_free_code(game_id: int) -> str | None:
+    with get_connection() as conn:
+        cursor = conn.execute("""
+            SELECT code FROM pairing WHERE game_id = ? AND player_id IS NULL """,
+            (game_id, )
+        )
+
+    row = cursor.fetchone()
+
+    if row is None:
+        return None
+    
+    return row[0]
