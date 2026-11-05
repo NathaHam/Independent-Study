@@ -162,3 +162,25 @@ def current_lobby(game_id: int) -> dict:
         }
 
     return new_lobby
+
+@app.post("/games/{game_id}/start")
+def start_game(game_id: int) -> dict:
+
+    game = storage.get_game(game_id)
+
+    if game is None:
+        raise HTTPException(status_code=404, detail="Game not found")
+
+    if game["status"] != "waiting":
+        raise HTTPException(status_code=409, detail="Game already started")
+
+    storage.update_start_game(game_id, datetime.now().isoformat())
+
+    game = storage.get_game(game_id)
+    game["players"] = storage.list_of_player(game_id)
+
+    return game
+
+
+
+    

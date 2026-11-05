@@ -240,3 +240,10 @@ def get_free_code(game_id: int) -> str | None:
         return None
     
     return row[0]
+
+def update_start_game(game_id: int, started_at: str):
+    with get_connection() as conn:
+        conn.execute("""
+            UPDATE game SET status = ?, started_at = ? WHERE id = ? """,
+            ("playing", started_at, game_id)
+        )
