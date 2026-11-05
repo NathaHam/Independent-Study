@@ -1,7 +1,7 @@
 from datetime import datetime
 import secrets
 
-
+from fastapi.responses import HTMLResponse
 from fastapi import FastAPI, Query, Response, HTTPException
 from pydantic import BaseModel, Field
 
@@ -182,5 +182,8 @@ def start_game(game_id: int) -> dict:
     return game
 
 
-
+@app.get("/pair/{code}", response_class=HTMLResponse)
+def pair_HTML_page(code: str):
+    with open("app/pages/pair.html", encoding="utf-8") as f:
+        return f.read()
     

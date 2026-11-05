@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Pairing portal</title>
+    </head>
+    <body>
+        <h1>Join the game</h1>
+        <div><input id="nicknameInput" maxlength="10" placeholder="Enter nickname"></div>
+        <br>
+        <div><button id="joinButton">Join the game</button></div>
+        <p id="message"></p>
+        <script>
+            const input = document.getElementById("nicknameInput")
+            const button = document.getElementById("joinButton")
+            const message = document.getElementById("message")
+
+            button.addEventListener("click", async() => {
+                const nickname = input.value.trim();
+
+                if(nickname === ""){
+                    message.textContent = "Please enter a nickname";
+                    return;
+                }
+
+                const response = await fetch(window.location.pathname, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ nickname: nickname }),
+                    }
+                );
+
+                const data = await response.json();
+
+                if(response.ok) {
+                    message.textContent = `Welcome ${data.nickname}, you are player ${data.slot}`;
+                }
+                else if(response.status === 404){
+                    message.textContent = "This qr code is not valid";
+                }
+                else if(response.status === 409){
+                    message.textContent = "Qr code has already been used by another player";
+                }
+                else if(response.status === 410){
+                    message.textContent = "Game already started";
+                }
+                else{
+                    message.textContent = "Error";
+                }
+
+
+            })
+        </script>
+    </body>
+
+</html>
