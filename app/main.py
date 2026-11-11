@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from app import storage
 
 app = FastAPI(title = "Connected Pinball")
-PUBLIC_URL = "http://127.0.0.1:8000" 
+PUBLIC_URL = "http://10.34.19.50:8000" 
 
 storage.init_db()
 
@@ -70,11 +70,6 @@ def create_machine(data: MachineIn, response: Response):
         response.status_code = 200
     
     return new_machine
-
-@app.get("/machines/{machine_id}/pairing-test")
-def get_pairing_test(machine_id : int) -> dict:
-    return {"pair_url": f"http://test/pair/machine-{machine_id}/"}
-
 
 @app.post("/machines/{machine_id}/games", status_code = 201)
 def create_game(machine_id: int) -> dict:
