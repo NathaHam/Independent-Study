@@ -18,6 +18,7 @@
             const message = document.getElementById("message")
 
             button.addEventListener("click", async() => {
+                const savedToken = localStorage.getItem("player_token");
                 const nickname = input.value.trim();
 
                 if(nickname === ""){
@@ -28,13 +29,14 @@
                 const response = await fetch(window.location.pathname, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nickname: nickname }),
+                    body: JSON.stringify({ nickname: nickname, token: savedToken }),
                     }
                 );
 
                 const data = await response.json();
 
                 if(response.ok) {
+                    localStorage.setItem("player_token", data.token);
                     message.textContent = `Welcome ${data.nickname}, you are player ${data.slot}`;
                 }
                 else if(response.status === 404){
